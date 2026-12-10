@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<!-- УРОК 8. ОБРАЗЕЦ №3: сайт кондитера на заказ. ДЕМО: названия, цены и контакты условные.
+     Новое: «занавес» при открытии, появление блоков при прокрутке, полоса прогресса,
+     летающая посыпка, всплывающие карточки. Всё на чистом CSS + небольшом JavaScript. -->
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Образец: кондитерская на заказ</title>
+
+  <!-- Если JavaScript работает, ставим метку js: тогда блоки сначала спрятаны и плавно появляются.
+       Если не работает, метки нет, и всё сразу видно (запасной вариант, чтобы сайт не остался пустым). -->
+  <script>document.documentElement.classList.add('js');</script>
+
+  <style>
+    :root {
+      --text: #3b2418;
+      --muted: #7d5a4a;
+      --choc: #5a3422;         /* шоколад: занавес, заголовки */
+      --accent: #a8325e;       /* ягодный: кнопки */
+      --bg-1: #fff8f0;
+      --bg-2: #fbebe0;
+      --bg-3: #f6dfd2;
+      --bg-4: #fff3e6;
+    }
+
+    html { scroll-behavior: smooth; }
+    body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: var(--bg-1); color: var(--text); line-height: 1.6; }
+    h1, h2, h3 { color: var(--choc); }
+    .wrap { max-width: 800px; margin: 0 auto; padding: 56px 24px; }
+
+    /* ЭФФЕКТ 1. ЗАНАВЕС. Шоколадная шторка закрывает экран и уезжает вверх через секунду.
+       pointer-events: none значит «не мешает нажимать на сайт под ней» */
+    .curtain {
+      position: fixed; inset: 0; z-index: 100;
+      background: var(--choc); color: #fff3e6;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; letter-spacing: 2px;
+      pointer-events: none;
+      animation: curtainUp 1s cubic-bezier(.7, 0, .2, 1) .9s forwards;
+    }
+    @keyframes curtainUp { to { transform: translateY(-100%); } }
+
+    /* ЭФФЕКТ 2. ПОЛОСА ПРОГРЕССА сверху: показывает, сколько страницы прокручено */
+    .progress { position: fixed; top: 0; left: 0; height: 4px; width: 0; background: var(--accent); z-index: 50; }
+
+    nav { position: sticky; top: 0; z-index: 40; background: rgba(255, 248, 240, .92); backdrop-filter: blur(6px); transition: box-shadow .3s; }
+    nav.scrolled { box-shadow: 0 2px 14px rgba(90, 52, 34, .15); }     /* тень появляется при прокрутке (класс ставит JS) */
+    nav .wrap { padding: 14px 24px; display: flex; gap: 22px; flex-wrap: wrap; }
+    nav a { color: var(--choc); text-decoration: none; font-weight: bold; position: relative; }
+    nav a::after {                       /* линия под пунктом растёт при наведении */
+      content: ""; position: absolute; left: 0; bottom: -3px; height: 2px; width: 0;
+      background: var(--accent); transition: width .3s;
+    }
+    nav a:hover::after { width: 100%; }
+
+    /* ЭФФЕКТ 3. ШАПКА: слова заголовка по очереди «всплывают», вокруг летает посыпка */
+    .hero { position: relative; overflow: hidden; background: var(--bg-2); }
+    .hero .wrap { padding: 90px 24px; position: relative; z-index: 2; }
+    .hero h1 { font-size: 46px; margin: 0 0 16px; line-height: 1.15; }
+    .w {
+      display: inline-block; opacity: 0; transform: translateY(40px);
+      animation: rise .8s ease forwards;
+      animation-delay: calc(1.6s + var(--i) * .14s);       /* каждое слово стартует позже предыдущего */
+    }
+    @keyframes rise { to { opacity: 1; transform: none; } }
+    .hero p, .hero .button { opacity: 0; animation: rise .8s ease 2.5s forwards; }
+
+    .sprinkle {                          /* цветная «посыпка»: кружки, плавно плавающие вверх-вниз */
+      position: absolute; border-radius: 50%; opacity: .55; z-index: 1;
+      animation: floaty 6s ease-in-out infinite;
+    }
+    .sprinkle:nth-child(1) { width: 18px; height: 18px; background: #e7739b; top: 18%; left: 8%;  animation-delay: 0s; }
+    .sprinkle:nth-child(2) { width: 26px; height: 26px; background: #f2b66d; top: 65%; left: 15%; animation-delay: 1s; }
+    .sprinkle:nth-child(3) { width: 14px; height: 14px; background: #8c5a3c; top: 30%; right: 12%; animation-delay: 2s; }
+    .sprinkle:nth-child(4) { width: 22px; height: 22px; background: #e7739b; top: 75%; right: 20%; animation-delay: 3s; }
+    .sprinkle:nth-child(5) { width: 12px; height: 12px; background: #f2b66d; top: 12%; right: 35%; animation-delay: 4s; }
+    @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-22px); } }
+
+    /* ЭФФЕКТ 4. ПОЯВЛЕНИЕ ПРИ ПРОКРУТКЕ. Элемент с классом reveal прозрачный и сдвинут вниз,
+       пока JS не добавит ему класс visible. Тогда он плавно «выплывает». */
+    .js .reveal { opacity: 0; transform: translateY(32px); transition: opacity .8s ease, transform .8s ease; transition-delay: var(--d, 0s); }
+    .js .reveal.visible { opacity: 1; transform: none; }
+
+    section.s2 { background: var(--bg-2); }
+    section.s3 { background: var(--bg-3); }
+    section.s4 { background: var(--bg-4); }
+
+    h2 { font-size: 32px; margin: 0 0 20px; }
+
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; }
+    .card {
+      background: #fff; border-radius: 18px; padding: 22px;
+      transition: transform .35s, box-shadow .35s;
+    }
+    .card:hover { transform: translateY(-8px) rotate(-.6deg); box-shadow: 0 14px 28px rgba(90, 52, 34, .18); }  /* карточка приподнимается */
+    .card h3 { font-size: 22px; margin: 0 0 6px; }
+    .card .sum { color: var(--muted); font-size: 15px; margin: 0 0 10px; }
+    .card p { margin: 0; }
+
+    .step { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 18px; }
+    .num { flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+
+    .carousel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+    .slide {
+      flex: 0 0 80%; aspect-ratio: 4 / 3; scroll-snap-align: center; border-radius: 18px;
+      background: var(--img), linear-gradient(135deg, #f0b9c8, #f7dcc0);
+      background-size: cover; background-position: center;
+      transition: transform .4s;
+    }
+    .slide:hover { transform: scale(1.02); }
+
+    /* ЭФФЕКТ 5. КНОПКА С БЛИКОМ: при наведении по ней пробегает светлая полоса */
+    a.button {
+      position: relative; overflow: hidden; display: inline-block;
+      background: var(--accent); color: #fff; padding: 14px 24px; border-radius: 14px;
+      text-decoration: none; font-weight: bold; font-family: Arial, sans-serif;
+    }
+    a.button::after {
+      content: ""; position: absolute; top: 0; left: -70%; width: 40%; height: 100%;
+      background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent);
+      transform: skewX(-20deg); transition: left .6s;
+    }
+    a.button:hover::after { left: 130%; }
+    a.button.secondary { background: transparent; color: var(--accent); border: 2px solid var(--accent); padding: 12px 22px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    @media (max-width: 560px) { .hero h1 { font-size: 34px; } .hero .wrap { padding: 64px 24px; } }
+
+    /* Для тех, кто отключил движение в настройках: всё сразу видно, без анимаций */
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+      .curtain { display: none; }
+      .w, .hero p, .hero .button { opacity: 1; transform: none; }
+      .js .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="curtain">Название кондитерской</div>
+  <div class="progress" id="progress"></div>
+
+  <nav id="nav">
+    <div class="wrap">
+      <a href="#menu">Десерты</a>
+      <a href="#how">Как заказать</a>
+      <a href="#works">Работы</a>
+      <a href="#contact">Контакты</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <!-- Посыпка: пять декоративных кружков, их вид и движение заданы выше в CSS -->
+    <span class="sprinkle"></span><span class="sprinkle"></span><span class="sprinkle"></span>
+    <span class="sprinkle"></span><span class="sprinkle"></span>
+    <div class="wrap">
+      <h1>
+        <span class="w" style="--i:0">Домашние</span>
+        <span class="w" style="--i:1">торты</span>
+        <span class="w" style="--i:2">и</span>
+        <span class="w" style="--i:3">десерты</span>
+        <span class="w" style="--i:4">на</span>
+        <span class="w" style="--i:5">заказ</span>
+      </h1>
+      <p>Свежие ингредиенты, аккуратное оформление и вкус, который запоминается.</p>
+      <a class="button" href="#contact">Заказать десерт</a>
+    </div>
+  </header>
+
+  <section id="menu">
+    <div class="wrap">
+      <h2 class="reveal">Десерты и цены</h2>
+      <div class="cards">
+        <div class="card reveal" style="--d:.05s">
+          <h3>Торт на праздник</h3>
+          <div class="sum">от 0000 ₽ за кг</div>
+          <p>Начинку и оформление подбираем под повод.</p>
+        </div>
+        <div class="card reveal" style="--d:.2s">
+          <h3>Капкейки</h3>
+          <div class="sum">от 0000 ₽ за набор</div>
+          <p>Набор из шести, с кремом на выбор.</p>
+        </div>
+        <div class="card reveal" style="--d:.35s">
+          <h3>Макароны</h3>
+          <div class="sum">от 0000 ₽ за набор</div>
+          <p>Нежные, хрустящие снаружи.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s2" id="how">
+    <div class="wrap">
+      <h2 class="reveal">Как заказать</h2>
+      <div class="step reveal"><div class="num">1</div><div>Напишите повод, дату и пожелания по вкусу.</div></div>
+      <div class="step reveal" style="--d:.15s"><div class="num">2</div><div>Согласуем начинку, оформление и стоимость.</div></div>
+      <div class="step reveal" style="--d:.3s"><div class="num">3</div><div>Заказ готовится, вы забираете его в назначенное время.</div></div>
+      <p class="reveal" style="--d:.45s">Заказы принимаются минимум за [N] дней.</p>
+    </div>
+  </section>
+
+  <section class="s3" id="works">
+    <div class="wrap">
+      <h2 class="reveal">Работы</h2>
+      <div class="carousel reveal">
+        <div class="slide" style="--img: url('cake1.JPG')" role="img" aria-label="Работа 1"></div>
+        <div class="slide" style="--img: url('cake2.JPG')" role="img" aria-label="Работа 2"></div>
+        <div class="slide" style="--img: url('cake3.JPG')" role="img" aria-label="Работа 3"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s4" id="contact">
+    <div class="wrap">
+      <h2 class="reveal">Контакты</h2>
+      <p class="reveal">Адрес выдачи: [город, улица]. Работаю по предзаказу.</p>
+      <div class="btn-row reveal" style="--d:.15s">
+        <a class="button" href="https://t.me/ВАШ_НИК">Заказать в Telegram</a>
+        <a class="button secondary" href="tel:+70000000000">Позвонить</a>
+        <a class="button secondary" href="https://instagram.com/ВАШ_АККАУНТ">Фото в соцсетях</a>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    /* JAVASCRIPT 1. Полоса прогресса и тень меню: реагируем на прокрутку страницы */
+    var bar = document.getElementById('progress');
+    var nav = document.getElementById('nav');
+    window.addEventListener('scroll', function () {
+      var scrolled = window.scrollY;                                         // сколько уже прокрутили
+      var total = document.documentElement.scrollHeight - window.innerHeight; // сколько всего можно прокрутить
+      bar.style.width = (total > 0 ? scrolled / total * 100 : 0) + '%';       // ширина полосы в процентах
+      nav.classList.toggle('scrolled', scrolled > 10);                        // тень включается, когда ушли от верха
+    });
+
+    /* JAVASCRIPT 2. Появление блоков: когда элемент попадает на экран, добавляем ему класс visible */
+    var items = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window) {
+      var watcher = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            watcher.unobserve(entry.target);               // один раз показали и больше не следим
+          }
+        });
+      }, { threshold: 0.15 });                             // сработать, когда видно 15% элемента
+      items.forEach(function (el) { watcher.observe(el); });
+    } else {
+      items.forEach(function (el) { el.classList.add('visible'); });   // старые браузеры: просто показываем
+    }
+  </script>
+
+</body>
+</html>
